@@ -1,0 +1,132 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  verify-version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify tag matches crate and npm versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          CARGO_VERSION="$(cargo metadata --no-deps --format-version 1 | python3 -c 'import json, sys; print(json.load(sys.stdin)["packages"][0]["version"])')"
+          NPM_VERSION="$(node -p 'require("./package.json").version')"
+
+          test "$CARGO_VERSION" = "$VERSION"
+          test "$NPM_VERSION" = "$VERSION"
+
+  build:
+    needs: verify-version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            exe_ext: ""
+            raw_name: codesook-omp-${{ github.ref_name }}-x86_64-unknown-linux-gnu
+            archive_name: codesook-omp-${{ github.ref_name }}-x86_64-unknown-linux-gnu.tar.gz
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            exe_ext: ""
+            raw_name: codesook-omp-${{ github.ref_name }}-aarch64-unknown-linux-gnu
+            archive_name: codesook-omp-${{ github.ref_name }}-aarch64-unknown-linux-gnu.tar.gz
+          - os: macos-13
+            target: x86_64-apple-darwin
+            exe_ext: ""
+            raw_name: codesook-omp-${{ github.ref_name }}-x86_64-apple-darwin
+            archive_name: codesook-omp-${{ github.ref_name }}-x86_64-apple-darwin.tar.gz
+          - os: macos-14
+            target: aarch64-apple-darwin
+            exe_ext: ""
+            raw_name: codesook-omp-${{ github.ref_name }}-aarch64-apple-darwin
+            archive_name: codesook-omp-${{ github.ref_name }}-aarch64-apple-darwin.tar.gz
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            exe_ext: .exe
+            raw_name: codesook-omp-${{ github.ref_name }}-x86_64-pc-windows-msvc.exe
+            archive_name: codesook-omp-${{ github.ref_name }}-x86_64-pc-windows-msvc.zip
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust stable target
+        shell: bash
+        run: |
+          rustup toolchain install stable --profile minimal --target "${{ matrix.target }}"
+          rustup default stable
+      - name: Build release binary
+        shell: bash
+        run: cargo build --locked --release --target "${{ matrix.target }}"
+      - name: Prepare unix assets
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          cp "target/${{ matrix.target }}/release/codesook-omp${{ matrix.exe_ext }}" "release-assets/${{ matrix.raw_name }}"
+          chmod 755 "release-assets/${{ matrix.raw_name }}"
+          cp "release-assets/${{ matrix.raw_name }}" "release-assets/codesook-omp"
+          tar -czf "release-assets/${{ matrix.archive_name }}" -C release-assets codesook-omp
+          rm "release-assets/codesook-omp"
+      - name: Prepare windows assets
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release-assets | Out-Null
+          Copy-Item "target/${{ matrix.target }}/release/codesook-omp${{ matrix.exe_ext }}" "release-assets/${{ matrix.raw_name }}"
+          Copy-Item "release-assets/${{ matrix.raw_name }}" "release-assets/codesook-omp.exe"
+          Compress-Archive -Path "release-assets/codesook-omp.exe" -DestinationPath "release-assets/${{ matrix.archive_name }}" -Force
+          Remove-Item "release-assets/codesook-omp.exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: |
+            release-assets/${{ matrix.raw_name }}
+            release-assets/${{ matrix.archive_name }}
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+      - name: Flatten release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/release-assets
+          find dist -mindepth 2 -type f -exec cp {} dist/release-assets/ \;
+      - name: Generate SHA256SUMS
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist/release-assets
+          find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 shasum -a 256 | sed 's#  \./#  #' > SHA256SUMS
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/release-assets/*
+
+  npm-publish:
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          registry-url: https://registry.npmjs.org
+      - name: Publish npm package
+        run: npm publish --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

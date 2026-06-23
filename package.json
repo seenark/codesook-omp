@@ -1,0 +1,27 @@
+{
+  "name": "@codesook/codesook-omp",
+  "version": "0.1.0",
+  "description": "Terminal UI for configuring codesook Oh My Pi settings.",
+  "bin": {
+    "codesook-omp": "./npm/bin/codesook-omp.js"
+  },
+  "scripts": {
+    "test:package": "node --test npm/scripts/*.test.cjs",
+    "postinstall": "node ./npm/scripts/install.js"
+  },
+  "files": [
+    "npm/bin/",
+    "npm/scripts/",
+    "README.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/codesook/codesook-omp.git"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

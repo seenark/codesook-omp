@@ -20,6 +20,26 @@ After building:
 ./target/release/codesook-omp
 ```
 
+## Install with npm
+
+```bash
+npm i -g @codesook/codesook-omp
+codesook-omp
+```
+
+## Install with mise
+
+```bash
+mise use -g github:codesook/codesook-omp
+codesook-omp
+```
+
+If autodetection fails:
+
+```bash
+mise use -g 'github:codesook/codesook-omp[matching=aarch64-apple-darwin]'
+```
+
 ## Config path
 
 `~/.config/codesook-omp/config.json`
