@@ -22,8 +22,19 @@ jobs:
           CARGO_VERSION="$(cargo metadata --no-deps --format-version 1 | python3 -c 'import json, sys; print(json.load(sys.stdin)["packages"][0]["version"])')"
           NPM_VERSION="$(node -p 'require("./package.json").version')"
 
-          test "$CARGO_VERSION" = "$VERSION"
-          test "$NPM_VERSION" = "$VERSION"
+          echo "Release tag version: ${VERSION}"
+          echo "Cargo package version: ${CARGO_VERSION}"
+          echo "npm package version: ${NPM_VERSION}"
+
+          if [ "$CARGO_VERSION" != "$VERSION" ]; then
+            echo "::error::Cargo package version ${CARGO_VERSION} does not match release tag ${VERSION}"
+            exit 1
+          fi
+
+          if [ "$NPM_VERSION" != "$VERSION" ]; then
+            echo "::error::npm package version ${NPM_VERSION} does not match release tag ${VERSION}"
+            exit 1
+          fi
 
   build:
     needs: verify-version
