@@ -41,21 +41,21 @@ jobs:
             exe_ext: ""
             raw_name: codesook-omp-${{ github.ref_name }}-aarch64-unknown-linux-gnu
             archive_name: codesook-omp-${{ github.ref_name }}-aarch64-unknown-linux-gnu.tar.gz
-          - os: macos-13
-            target: x86_64-apple-darwin
-            exe_ext: ""
-            raw_name: codesook-omp-${{ github.ref_name }}-x86_64-apple-darwin
-            archive_name: codesook-omp-${{ github.ref_name }}-x86_64-apple-darwin.tar.gz
+          # - os: macos-13
+          #   target: x86_64-apple-darwin
+          #   exe_ext: ""
+          #   raw_name: codesook-omp-${{ github.ref_name }}-x86_64-apple-darwin
+          #   archive_name: codesook-omp-${{ github.ref_name }}-x86_64-apple-darwin.tar.gz
           - os: macos-14
             target: aarch64-apple-darwin
             exe_ext: ""
             raw_name: codesook-omp-${{ github.ref_name }}-aarch64-apple-darwin
             archive_name: codesook-omp-${{ github.ref_name }}-aarch64-apple-darwin.tar.gz
-          - os: windows-latest
-            target: x86_64-pc-windows-msvc
-            exe_ext: .exe
-            raw_name: codesook-omp-${{ github.ref_name }}-x86_64-pc-windows-msvc.exe
-            archive_name: codesook-omp-${{ github.ref_name }}-x86_64-pc-windows-msvc.zip
+          # - os: windows-latest
+          #   target: x86_64-pc-windows-msvc
+          #   exe_ext: .exe
+          #   raw_name: codesook-omp-${{ github.ref_name }}-x86_64-pc-windows-msvc.exe
+          #   archive_name: codesook-omp-${{ github.ref_name }}-x86_64-pc-windows-msvc.zip
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
